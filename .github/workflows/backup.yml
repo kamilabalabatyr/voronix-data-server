@@ -33,7 +33,7 @@ jobs:
 
       - name: Check the backup is whole
         run: |
-          TABLES=$(pg_restore --list "$FILE" | grep -c ' TABLE ')
+          TABLES=$(pg_restore --list "$FILE" | awk '$4 == "TABLE" && $5 != "DATA"' | wc -l | tr -d ' ')
           echo "Saved $FILE ($(du -h "$FILE" | cut -f1)), tables: $TABLES"
           if [ "$TABLES" -lt 10 ]; then echo "Too few tables, the backup is broken" >&2; exit 1; fi
           echo "### Backup $FILE: $TABLES tables, $(du -h "$FILE" | cut -f1)" >> "$GITHUB_STEP_SUMMARY"

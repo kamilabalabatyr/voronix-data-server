@@ -15,4 +15,4 @@ FILE="backups/voronix-$(date +%Y-%m-%d_%H%M).dump"
 pg_dump --format=custom --no-owner --no-privileges --file="$FILE" "$URL"
 echo "Saved $FILE ($(du -h "$FILE" | cut -f1))"
 # Proof the file is whole: list what it contains.
-echo "Tables in the backup: $(pg_restore --list "$FILE" | grep -c ' TABLE ')"
+echo "Tables in the backup: $(pg_restore --list "$FILE" | awk '$4 == "TABLE" && $5 != "DATA"' | wc -l | tr -d ' ')"
