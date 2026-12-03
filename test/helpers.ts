@@ -53,6 +53,27 @@ export interface TestEnv {
   close: () => Promise<void>;
 }
 
+/**
+ * A booked CRM visit in the future, not linked to the AI. The demo data was
+ * captured on a fixed day, so its visits drift into the past; this moves one
+ * of them to the same time of day on 7 Jan 2030 and returns its id.
+ */
+export async function futureVisit(env: TestEnv): Promise<any> {
+  const rows = await env.sql(
+    `UPDATE appointments
+        SET start_at = DATE '2030-01-07' + start_at::time,
+            end_at   = DATE '2030-01-07' + start_at::time + (end_at - start_at)
+      WHERE appointment_id = (
+              SELECT appointment_id FROM appointments
+               WHERE status = 'Booked'
+                 AND appointment_id NOT IN (SELECT crm_appointment_id FROM ai_bookings WHERE crm_appointment_id IS NOT NULL)
+               ORDER BY appointment_id LIMIT 1)
+      RETURNING appointment_id`,
+  );
+  if (!rows[0]) throw new Error("The demo data has no booked CRM visit to move into the future");
+  return rows[0].appointment_id;
+}
+
 export async function startEnv(env: Partial<NodeJS.ProcessEnv> = {}): Promise<TestEnv> {
   const config = loadConfig({ ...process.env, CRM_SYNC: "loose", ...env });
   await freshDatabase(config.databaseUrl);
